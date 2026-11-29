@@ -44,4 +44,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock
       - name: 跑测试（pytest）
+        env:
+          # GitHub 的 windows runner 默认 stdout 编码是 cp1252（不是中文 Windows 的 cp936），
+          # 中文一旦不可表示就变成 `?`，断言里比对中文输出的用例会假红（实测 8 failed）。
+          # 这里显式按上 cp936 的条件跑，**不设 PYTHONUTF8**：要验的正是「非 UTF-8 控制台
+          # 也能跑」这件事。测过：PYTHONIOENCODING=gbk ⇒ 416 passed / 7 skipped；
+          # 换成 cp1252 就会红，说明这组用例确实钉住了编码路径。
+          PYTHONIOENCODING: gbk
+          PYTHONUTF8: "0"
         run: pytest -q
