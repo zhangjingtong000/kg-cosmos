@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -25,4 +25,23 @@ jobs:
       - name: 跑测试
         env:
           PYTHONUTF8: "1"
+        run: pytest -q
+
+  # Windows 单独一个 job：本项目花最大力气修的恰恰是 cp936（GBK）控制台编码问题
+  # （见 README「已知边界」与 docs/TESTING.md），而此前 CI 只有 Linux —— 那条路径
+  # 在 CI 上从没被跑过。这里**故意不设 PYTHONUTF8**：如果代码依赖它才能跑，
+  # 就应该是红的，而不是被环境变量掩盖。
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock
+      - name: 跑测试（pytest）
         run: pytest -q

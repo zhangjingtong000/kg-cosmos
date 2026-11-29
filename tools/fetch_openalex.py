@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""M1 · **元数据 API 双轨（广度轨）** —— 接 OpenAlex。
 
-## TODO 的原话
+## 早期规划条目的原话
 
 > | **M1** | ⬜ **元数据 API 双轨（广度轨）** | **B 的解法** ★★★ |
 > 接 **OpenAlex**（CC0，~5.1 亿 works；**额度实测：无 key 约 1000 次/天**，
@@ -270,7 +270,7 @@ def main():
             'not_an_api_key':
                 '**没有用 API key，也没有注册** —— CC0 数据，匿名额度够用。',
         },
-        'quota_note': '无 key 约 1000 次/天（TODO 里的实测值）；本脚本带 mailto 与缓存',
+        'quota_note': '无 key 约 1000 次/天（早期规划条目里的实测值）；本脚本带 mailto 与缓存',
         'counts': {'manifest': len(ids), 'aligned': len(ok), 'failed': len(err),
                    'published': len(pub), 'with_orcid': with_orcid},
         'works': works,

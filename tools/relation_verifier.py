@@ -52,7 +52,12 @@ for _k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
 GRAPHS = ROOT / "data/corpus/graphs"
 OUT_DIR = ROOT / "data/quality"
 
-HF_HUB = Path(r"C:\Users\Administrator\.cache\huggingface\hub")
+# 模型缓存在仓库外：优先环境变量，其余按各平台默认位置（不写死盘符/用户名）。
+# HF_HUB_CACHE 直接指向 hub 目录；HF_HOME 指向 ~/.cache/huggingface，hub 在其下。
+HF_HUB = Path(
+    os.environ.get("HF_HUB_CACHE")
+    or Path(os.environ.get("HF_HOME") or (Path.home() / ".cache" / "huggingface")) / "hub"
+)
 TRIPLET_DIR = next(
     HF_HUB.glob("models--Babelscape--mdeberta-v3-base-triplet-critic-xnli/snapshots/*"),
     None,

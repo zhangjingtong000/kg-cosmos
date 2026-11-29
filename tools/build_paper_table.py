@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""L17 · **结构化字段抽成表**（行 = 论文，列 = 字段，可导出）。
 
-## TODO 的原话
+## 早期规划条目的原话
 
 > | **L17** | ⬜ **结构化字段抽成表** |
 > **Consensus `Study Snapshot`**（Population / Sample size / Duration / Location / Methods）；

@@ -2,6 +2,8 @@
 
 **一句话**：把综述 PDF 里的方法、材料、属性与关系抽成知识图谱，用三维星云浏览，并给每一层抽取算一个可复核的质量分。
 
+> **诚信声明（先读这句）**：本图谱是研究原型 —— **评测标签由 LLM 生成，不是人工金标**；**本图谱的实体层未经语义评估，社区名多为泛化词，请勿据此判断领域结构**。
+
 ![社区星云主视图](assets/screenshot-3d.jpg)
 
 主视图是 `web/kg-nebula.html`：18 个 Louvain 社区、120 条跨社区纤维，共 12090 个节点。
@@ -28,8 +30,11 @@ python tools/serve.py --static      # → http://127.0.0.1:8098/web/
 | `web/kg-data/filaments.json` | 12090 节点 / 120 条纤维 / 18 社区 | 3D 主视图与社区导航 |
 | `web/kg-data/community-summaries.json` | 18 个社区 | 社区概览 |
 | `web/kg-data/analytics.json` | 六层指标 + 结构统计 | 分析面板 |
+| `web/kg-data/community-index.json` · `web/kg-data/comm-0.json` | **仓库里只有 `demo/` 版**（20 节点示例），下钻页面靠它兜底 | 社区下钻；**不是「18 社区全量」成果** |
 | `web/kg-data/nebula.json` | 179 节点 / 163 边 / 1 篇论文（**示例样本**） | 单图渲染与测试锚点；**不是首页规模口径**（首页读 `analytics.json` 的 20785 / 30000） |
 | `web/kg-data/demo/` | 17 个文件 / 255 KB，裁到 20 节点 | 其余页面的兜底示例（带 `_demo` 标记） |
+
+> 主视图依赖的 `filaments.json` 是**全量**（12090 节点 / 18 社区）；但 `community-index.json` 与 `comm-0.json` **只带 demo 版** —— 社区下钻看到的是 20 节点裁切样本，不能当成 18 社区的完整成果引用。全量产物按 [RUNBOOK.md](RUNBOOK.md) 重建。
 
 `python tools/serve.py --check` 只做前置检查（数据、端口、依赖、Neo4j）不起服务；`--port` 可改端口。
 Neo4j 是可选的：只有重跑管线、重导图库和 4 条联库用例才需要它，演示与静态站不依赖。
@@ -51,7 +56,7 @@ LLM 抽取需要 `DEEPSEEK_API_KEY`（云端）或本机 Ollama；只看界面�
 | 导航 | `web/index.html` | 六步动线：上传 → 星云 → 提问 → 分析 → 子图 → 边界 |
 | 三维星云 | `web/kg-nebula.html` | 社区聚团 + 纤维束，点开节点看类型、社区与出处 |
 | 抽取 | `web/upload.html` · `tools/ingest_corpus.py` | 上传 PDF → 解析 → 抽实体与关系 → 入库 |
-| 问答 | `web/ask.html` | 对图谱提问，同时给支持与反对方的证据 |
+| 问答 | `web/ask.html` | 对图谱提问：**三次串行 LLM 调用**（支持 / 反对 / 综合），不是多 Agent —— 没有工具调用、没有规划、没有循环 |
 | 分析面板 | `web/analytics.html` | 六层指标、图规模、社区结构与质量的对照 |
 | 问题子图 | `web/pathqa.html` | 从问题定位到实体路径与三元组 |
 | 方法边界 | `web/method-limits.html` | 逐层写明哪层能用、哪层不能拿去做推理 |
@@ -65,6 +70,8 @@ LLM 抽取需要 `DEEPSEEK_API_KEY`（云端）或本机 Ollama；只看界面�
 ## 评测结果
 
 六层在同一个评测全集（45708 条边）上各测各的：
+
+> **口径提醒**：首页与星云视图写的 **30000 条关系**是三维视图的导出上限（`--max-edges` 抽样后的边数），**不是**评测全集的 45708 条边；全图自然规模是 20785 节点 / 28405 边。三个数各有各的分母，引用时必须写明，详见 [docs/METRIC_CALIBERS.md](docs/METRIC_CALIBERS.md)。
 
 | 层 | 测什么 | 实测 |
 |---|---|---|
@@ -94,11 +101,11 @@ LLM 抽取需要 `DEEPSEEK_API_KEY`（云端）或本机 Ollama；只看界面�
 - **六层各测各的**：实体、端点、谓词、三元组、证据不共用一份总金标，每层有自己的判据与样本；对外报 PPV、κ，不报笼统准确率。
 - **指标可溯源**：每个数都落在 `data/quality/`，`python tools/check_doc_numbers.py` 拿权威值核 README、RUNBOOK 与页面，对不上就报红；缺全量产物时它降级跳过并说明。
 - **三维布局**：Louvain 社区决定团的位置，跨社区的边聚成纤维；前端直接吃 JSON，没有后端也能转起来。
-- **测试**：`python -m pytest -q` 在干净 clone 上 416 passed / 7 skipped（收集 423 条）。7 条 skip 全是「缺 Neo4j 与大文件」，逐条原因与恢复方法见 [docs/TESTING.md](docs/TESTING.md)。
+- **测试**：`python -m pytest -q` 在干净 clone 上 416 passed / 7 skipped（收集 423 条）。7 条 skip 全是「缺 Neo4j 与大文件」，逐条原因与恢复方法见 [docs/TESTING.md](docs/TESTING.md)。CI 跑 `ubuntu-latest`（Python 3.11/3.12）与 `windows-latest` 两个 job —— Windows 那个**故意不设 `PYTHONUTF8`**，用来盯 cp936 控制台路径。
 
 ## 已知边界
 
-- **标签由 LLM 生成，不是人工金标**：L5 那 200 条盲判是两个会话各判一次（只重叠 30 条），κ=0.236 读作「与 LLM 判定标签的一致性」，不能读作与人工标注者的一致性。
+- **L5 那 200 条盲判的读法**：两个会话各判一次（只重叠 30 条），κ=0.236 读作「与 LLM 判定标签的一致性」，不能读作与人工标注者的一致性（标签来源见顶部诚信声明）。
 - **全量数据不随仓库**：全量评测快照 287 MB、33 份语料 PDF、`data/models/` 7.7 GB 都在仓库外；页面先吃 `web/kg-data/demo/` 的 20 节点示例，示例数字不是评测结果。重建顺序见 [RUNBOOK.md](RUNBOOK.md)。
 - **L4 第二判定者未做**：`tools/l4_second_judge.py` 不在仓库，「25.73% 是判别器弱，还是本体边界不可复现」这个决定性对照还没跑。
 - **Windows 控制台不设 `PYTHONUTF8=1` 也能跑**：cp936 下曾实测 **4 failed**（`test_edit_plan` 3 条 + `test_metric_archive` 1 条，全是 `UnicodeEncodeError`），`tools/verify_all.py` 自己也会在第 388 行崩。现在 `verify_all.py` / `metric_provenance.py` / `apply_edit_plan.py` 在非 UTF-8 控制台把 emoji 降级成 ASCII 标记，干净 clone 实测 **416 passed / 7 skipped**。
@@ -113,7 +120,7 @@ kg-cosmos/
 ├── src/            抽取、本体、图库、问答（Python）
 ├── tools/          serve.py、数据构建、指标守门与 CDP 回归脚本
 ├── web/            8 个主页面 + kg-data/ 产物 + legacy/ 历史页
-├── data/           金标与质量产物（107 个文件 / 10.6 MB）
+├── data/           金标与质量产物（106 个文件 / 10.4 MB；盲判答案 `l5-validity-key.json` 不入库）
 ├── docs/           设计、评测、口径与测试细节（53 份）
 ├── tests/          pytest 用例
 ├── assets/         README 截图与视觉素材
@@ -124,4 +131,4 @@ kg-cosmos/
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+MIT，见 [LICENSE](LICENSE)。仓库里本地化的第三方前端库（three / 3d-force-graph / pdf.js / GSAP）与字体各有各的条款，版本、许可证与上游地址见 [THIRD-PARTY.md](THIRD-PARTY.md)。

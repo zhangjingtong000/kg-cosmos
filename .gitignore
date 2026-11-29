@@ -53,6 +53,10 @@ data/quality/_prompt-ab-runs/
 data/quality/relation-verify-all.json
 data/quality/relation-verify-rel-CREATED_BY.json
 data/quality/subgraph-supported.json
+# L5 盲判答案（每条 id 的 entail_prob / pass / hit）。**刻意不入库**：
+# 它在仓库里就等于把盲判答案随 clone 一起发出去（2026-11-29 已从 git 删除）。
+# 本地按 tools/l5_validity_sample.py 重新生成，生成物不要提交。
+data/quality/l5-validity-key.json
 data/distill/
 # 语料目录（PDF + 全部论文图快照）整体排除，只留一份 1.1 MB 的图快照：
 # test_edit_plan 需要一个真实 graphs/*.json 建沙箱，并断言 --graphs-dir 不改真源。

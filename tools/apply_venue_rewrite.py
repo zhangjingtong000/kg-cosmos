@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""A8 · **执行** `PUBLISHED_IN` 改写，并留改前/改后的双口径。
 
-## TODO 的原话
+## 早期规划条目的原话
 
 > | **A8** | 🔶 **`PUBLISHED_IN` 改写执行** |
 > 本体已加（16 类），改写计划已出（`venue-rewrite-plan.json`：

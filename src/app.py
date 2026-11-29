@@ -353,6 +353,24 @@ async def api_kg(name: str):
     return _serve_json(_kg_file(name))
 
 
+@app.get("/kg-data/{name}")
+async def kg_data_static(name: str):
+    """页面直接 fetch('./kg-data/<name>') 时的后端兜底（含 demo 回退）。
+
+    `web/` 通过 StaticFiles 挂在 `/` 下，静态文件缺了就是 404 ——
+    而 `web/kg-data/` 里只有 4 个全量文件，其余（method-limits.json、
+    community-index.json、comm-0.json …）只在 `web/kg-data/demo/`。
+    静态模式由 `tools/serve.py` 的 GuardedHandler 做回退，后端模式此前没有，
+    于是 `web/method-limits.html` 在后端模式下整页显示「数据加载失败：HTTP 404」。
+
+    这条路由把静态模式那条回退规则补齐（顺序在 `app.mount("/")` 之前，
+    所以优先于 StaticFiles）。只接受裸文件名，防止用 `..` 穿越到仓库其它目录。
+    """
+    if "/" in name or "\\" in name or ".." in name:
+        raise HTTPException(400, "非法文件名")
+    return _serve_json(_kg_file(name))
+
+
 @app.get("/api/quality/{name}")
 async def api_quality(name: str):
     """质量产物（data/quality/<name>.json），分析面板的可追溯来源。
@@ -375,7 +393,7 @@ async def api_quality(name: str):
 #
 # ## 为什么做这个
 #
-# TODO K12 的原话：
+# 早期规划条目 K12 的原话：
 # > 项目有 9 层评测 + 45 项回归，**但全在命令行**。
 # > 老师问"你自己怎么验证的"，**最好的答案是当场点一下跑出来**。
 #
@@ -458,7 +476,7 @@ async def verify_status():
 
 # ── K2（2026-09-17）：论文管理 ────────────────────────────────────────
 #
-# TODO 的原话：论文管理（已入库列表 / 删除 / 元数据）——
+# 早期规划条目的原话：论文管理（已入库列表 / 删除 / 元数据）——
 # **"我传过哪些"的真相散在三处**，而**删除**是这里唯一危险的动作。
 #
 # ## ★★ 删除**永不真删**（这是这一块的全部设计）
@@ -1375,7 +1393,7 @@ async def stats():
 
 # ── H4 语义兜底（2026-09-16）──────────────────────────────────────────────
 #
-# TODO 里 H4 的第二个用途：「**PathQA 端点匹配失败时语义召回兜底**」。
+# 早期规划条目里 H4 的第二个用途：「**PathQA 端点匹配失败时语义召回兜底**」。
 # PathQA 在前端做"字面种子匹配 + 2 跳 BFS"，**字面匹配不到时现在就是"检索不到"**；
 # 语义兜底 = 拿问题里的词去和全库实体名比余弦，找回最像的几个。
 #

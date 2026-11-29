@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """用本地 Wan2.2 TI2V-5B 生成星云视频（ComfyUI @ 127.0.0.1:8189）。
 
-模型与节点全部复用 D:\\AI\\ComfyUI 那套已经跑通过的环境：
+模型与节点要求一套已经跑通过的 ComfyUI 环境（地址由 `--port` 或环境变量
+`COMFY_HOST` 指定，默认 127.0.0.1:8189）：
   UnetLoaderGGUF(Wan2.2-TI2V-5B-Q4_K_M.gguf) + CLIPLoader(umt5_xxl_fp8, type=wan)
   + VAELoader(wan2.2_vae) → Wan22ImageToVideoLatent → KSampler → VAEDecode
   → CreateVideo(fps=24) → SaveVideo

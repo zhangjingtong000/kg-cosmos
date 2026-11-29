@@ -3,7 +3,7 @@ r"""H6 · KGE 链接预测（PyKeen TransE / RotatE）—— **并顺带完成 H
 
 ## 这个脚本要回答什么
 
-TODO 里两条是连着的：
+早期规划条目里两条是连着的：
 
     H6  KGE 链接预测（PyKeen TransE/RotatE）
         「做图谱补全候选，**喂人工修正队列**」

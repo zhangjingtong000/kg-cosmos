@@ -8,6 +8,39 @@
 
 ---
 
+## v0.5.2 · 六项发布前修复（2026-11-29）
+
+**做了什么**：
+- **后端模式下「方法边界」页 404**：`web/method-limits.html` 硬编码
+  `fetch('./kg-data/method-limits.json')`，而该文件只有 `demo/` 版；静态站有回退规则、
+  后端只有 `/api/kg/*`，于是整页显示「数据加载失败：HTTP 404」。页面改用
+  `web/lib/kg-api.js` 适配器（API 优先、静态回退），后端补 `/kg-data/{name}` 兜底路由
+  （与 `_kg_file()` 同一套 demo 回退）。两种模式都用 CDP 实测通过。
+- **诚信声明移到 README 顶部**：v0.5.1 记的「README 顶部补一句」实际落在了「已知边界」里。
+  现在紧跟一句话定位之后，并补一句「实体层未经语义评估，社区名多为泛化词」。
+- **干净 clone 的缺口写明**：README 的「自带产物」表补 `community-index.json` 与
+  `comm-0.json` 两行（只有 demo 版），并说明主视图依赖的 `filaments.json` 是全量。
+- **写死盘符清零**：`relation_verifier.py` / `calibrate_verifier.py` / `verify_direction.py`
+  的 `C:\Users\Administrator\...` 改成 `HF_HOME` / `HF_HUB_CACHE` / `MODELSCOPE_CACHE`
+  加 `Path.home()` 默认值；`gen_nebula_chain.py` 的 `D:\AI\ComfyUI` 改成 `COMFY_DIR` /
+  `COMFY_OUT` / `COMFY_IN`。
+- **盲判答案移出仓库**：`data/quality/l5-validity-key.json`（200 条 id 的
+  entail_prob/pass/hit）**从 git 删除并加入 `.gitignore`** —— 留着它等于 clone 即破盲；
+  需要时按 `tools/l5_validity_sample.py` 本地重生成。
+- **其他**：`tools/gen_nebula_wan.py` 不再引用作者本机 ComfyUI 路径；README 标清
+  30000（导出上限抽样）与 45708（评测全集）两个口径；新增 `THIRD-PARTY.md` 留存
+  three / 3d-force-graph / pdf.js / GSAP / 字体的版本与许可证；把 106 处
+  「TODO 的原话」式引用（指向已移除的规划文档）统一改写为「早期规划条目」；
+  README 的问答措辞改准确（三次串行 LLM 调用，不是多 Agent）；
+  CI 增加 `windows-latest` job（只跑 pytest，故意不设 `PYTHONUTF8`）。
+
+**坑**：
+- 改「已移除文档」的引用时**不能全局替换**：`tools/check_doc_numbers.py` 里
+  `_LEDGER_REMOVED = 'docs/TODO.md'` 是**路径常量**（用于判断"台账是否被放回来"），
+  改成语义化的名字会让它变成永远不存在的路径。这类"引用"要按代码语义区分。
+
+---
+
 ## v0.5 · 公开发布整理（2026-11-27 ~ 11-28）
 
 **做了什么**：

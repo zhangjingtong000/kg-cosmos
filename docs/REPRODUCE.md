@@ -4,7 +4,7 @@
 > **进不了版本控制的大产物，必须保证"能重跑出来"** ——
 > 否则 clone 之后既没有文件、又不知道它怎么来的，证据链就断了。
 >
-> **背景（TODO N2）**：`data/` 全量被 `.gitignore` 排除，而
+> **背景（早期规划条目 N2）**：`data/` 全量被 `.gitignore` 排除，而
 > `docs/verification.md` 的每行"证据"、`METRIC_CALIBERS.md` 的每张表、
 > `tools/verify_all.py` 的 20/31 项数据检查**全都指向 `data/`**。
 >

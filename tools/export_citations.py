@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""M5 · **Word / LaTeX 引用导出**（.bib / .ris / CSL-JSON / Markdown）。
 
-## TODO 的原话
+## 早期规划条目的原话
 
 > | **M5** | ⬜ **Word / LaTeX 引用导出** | A（遗漏） | K9 只写了"答案导出成 Markdown" |
 

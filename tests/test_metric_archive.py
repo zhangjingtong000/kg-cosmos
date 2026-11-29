@@ -7,7 +7,7 @@ r"""指标档案机制（N1）：`metric_provenance.py` 的**归档**能力。
 于是无法回答"改之前那套指标是多少"。而 K1（改图）**必须**能拿出 before/after 两套。
 
 **同一个病根**已经在别处造成过真实损失：`tools/protocol_ladder.py` 也写固定路径，
-**P3 第二篇把第一篇的产物覆盖了**（见 TODO P13 / `P3_PROTOCOL_LADDER_2PAPERS.md`）。
+**P3 第二篇把第一篇的产物覆盖了**（见 早期规划条目 P13 / `P3_PROTOCOL_LADDER_2PAPERS.md`）。
 
 ⇒ 所以"归档"这件事**必须被测试盯住**，不能只靠"我记得它会归档"。
 

@@ -183,7 +183,7 @@ PDF（**33 → 2**：`2506.09566v1.pdf` 与 `jsjkx2025-kg-kbqa.pdf`）、`data/m
 红的 7 项全部因为缺这些大文件（如「论文注册表」报幽灵条目、
 「蒸馏微调」缺 `adapter_model.safetensors`）。
 要跑全绿，先按下面「数据重算链路」把 `data/corpus/graphs/` 生成出来。
-这是 `docs/TODO.md` 的 `N2`（该条目原文说"20 项回归全红"，与实测不符，已更正）。
+这是 `早期规划文档（未随仓库发布）` 的 `N2`（该条目原文说"20 项回归全红"，与实测不符，已更正）。
 
 **L5 判别器报显存不足**
 `tools/relation_verifier.py` 的 batch 默认 32，可调小；

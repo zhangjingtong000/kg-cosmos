@@ -42,15 +42,16 @@ os.environ.pop("HF_ENDPOINT", None)
 
 OUT = ROOT / "data/quality"
 
+# 模型缓存在仓库外：优先环境变量，其余按各平台默认位置（不写死盘符/用户名）。
+_HF_HOME = Path(os.environ.get("HF_HOME") or (Path.home() / ".cache" / "huggingface"))
 TRIPLET_DIR = next(
-    Path(r"C:\Users\Administrator\.cache\huggingface\hub").glob(
+    Path(os.environ.get("HF_HUB_CACHE") or _HF_HOME / "hub").glob(
         "models--Babelscape--mdeberta-v3-base-triplet-critic-xnli/snapshots/*"
     ),
     None,
 )
-CROSS_DIR = Path(
-    r"C:\Users\Administrator\.cache\modelscope\hub\models\cross-encoder\nli-deberta-v3-base"
-)
+_MS_HOME = Path(os.environ.get("MODELSCOPE_CACHE") or (Path.home() / ".cache" / "modelscope"))
+CROSS_DIR = _MS_HOME / "hub" / "models" / "cross-encoder" / "nli-deberta-v3-base"
 
 
 def parse_args():

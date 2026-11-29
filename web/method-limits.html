@@ -351,6 +351,8 @@ body > *:where(:not(#atmo)):where(:not(#veil)){position:relative;z-index:1}
 </footer>
 </div>
 
+<!-- 数据加载适配器：后端模式读 /api/kg/*，静态模式回退 ./kg-data/*（见 web/lib/kg-api.js） -->
+<script src="./lib/kg-api.js"></script>
 <script>
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -721,8 +723,22 @@ function boot() {
   window.__ready = true;
 }
 
-fetch('./kg-data/method-limits.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+/* 数据加载统一走 web/lib/kg-api.js 这一层适配：
+ *   后端模式（python tools/serve.py）→ /api/kg/method-limits.json
+ *     （该文件不在仓库里，后端按 _kg_file() 回退到 kg-data/demo/ 的示例）
+ *   静态模式（--static）           → ./kg-data/method-limits.json
+ *     （静态服务器把缺失的 kg-data/<name>.json 回退到 demo/）
+ * 此前这里硬编码 fetch('./kg-data/…')：静态模式能靠上面的回退取到，
+ * 后端模式只有 /api/kg/* 而没有 /kg-data/* 的 demo 回退，于是整页 404。
+ */
+const loadData = (window.KGData && typeof window.KGData.kg === 'function')
+  ? window.KGData.kg('method-limits.json')
+  : fetch('./kg-data/method-limits.json').then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+
+loadData
   .then(d => { DATA = d; boot(); })
   .catch(e => {
     document.getElementById('lede').textContent = '数据加载失败：' + e.message;

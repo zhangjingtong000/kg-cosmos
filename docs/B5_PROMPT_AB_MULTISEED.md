@@ -8,7 +8,7 @@
 
 ## 〇、⚠️⚠️ 先说这一项自己的 bug：**它其实没有换 prompt**
 
-**TODO 要的是**「对新旧 prompt 各跑多个 seed」。**而实测：**
+**早期规划条目要的是**「对新旧 prompt 各跑多个 seed」。**而实测：**
 
 ```
 src/kg_extractor.py 里有 ENTITY_PROMPT / ENTITY_PROMPT_V2 / ENTITY_PROMPT_V3 / RELATION_PROMPT

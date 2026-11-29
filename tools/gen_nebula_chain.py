@@ -19,15 +19,19 @@
 """
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import time
 import urllib.request
 from pathlib import Path
 
-HOST = 'http://127.0.0.1:8189'
-COMFY_OUT = Path(r'D:\AI\ComfyUI\output')
-COMFY_IN = Path(r'D:\AI\ComfyUI\input')
+HOST = os.environ.get('COMFY_HOST', 'http://127.0.0.1:8189')
+# ComfyUI 的安装位置因机而异：用环境变量指定，不写死盘符与用户名。
+#   COMFY_DIR=<ComfyUI 根目录>（output/ 与 input/ 都在其下）
+COMFY_DIR = Path(os.environ.get('COMFY_DIR') or Path.home() / 'ComfyUI')
+COMFY_OUT = Path(os.environ.get('COMFY_OUT') or COMFY_DIR / 'output')
+COMFY_IN = Path(os.environ.get('COMFY_IN') or COMFY_DIR / 'input')
 # 路径以本文件为锚点解析，不写死盘符——演示机不一定把仓库放在 D 盘。
 _HERE = Path(__file__).resolve()
 ROOT = _HERE.parent.parent          # tools/*.py 都在根目录下一层

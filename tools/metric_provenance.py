@@ -56,7 +56,7 @@ OUT = os.environ.get('KG_CURRENT_FILE') or os.path.join(Q, 'metric-provenance.js
 # **被替代的东西要留档**。
 #
 # 【同一个病根】`tools/protocol_ladder.py` 也写固定路径，结果 P3 第二篇
-# **把第一篇的产物覆盖了**（见 TODO P13）。两处是同一个毛病：
+# **把第一篇的产物覆盖了**（见 早期规划条目 P13）。两处是同一个毛病：
 # **「覆盖写固定路径」+「产物在 gitignore 目录里」= 数据必然丢。**
 #
 # 【K1 为什么依赖它】改图会改变图规模 ⇒ 必须能拿出 **before / after 两套指标**。

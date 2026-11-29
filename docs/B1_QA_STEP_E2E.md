@@ -11,7 +11,7 @@
 
 ## 一、为什么必须单独做这件事
 
-TODO 的原话：
+早期规划条目的原话：
 
 > `POST /api/qa/step` 的 `support`/`oppose`/`synth` 三步**从未端到端跑过**。
 > 它们与 `answer()` 共用同一套 prompt，但**未经实测不能当它能跑**。

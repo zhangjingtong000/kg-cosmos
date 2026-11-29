@@ -29,13 +29,18 @@ _HERE = _Path(__file__).resolve()
 ROOT = _HERE.parent.parent          # tools/*.py 与 src/*.py 都在根目录下一层
 import argparse
 import json
+import os
 import random
 from collections import defaultdict
 from pathlib import Path
 
 VERIFY = ROOT / "data/quality/relation-verify-all.json"
 OUT = ROOT / "data/quality/direction-sensitivity.json"
-HF_HUB = Path(r"C:\Users\Administrator\.cache\huggingface\hub")
+# 模型缓存在仓库外：优先环境变量，其余按各平台默认位置（不写死盘符/用户名）。
+HF_HUB = Path(
+    os.environ.get("HF_HUB_CACHE")
+    or Path(os.environ.get("HF_HOME") or (Path.home() / ".cache" / "huggingface")) / "hub"
+)
 
 # 与 tools/relation_verifier.py 保持逐字一致（改这里必须同步改那边）
 REL_TEMPLATE = {
