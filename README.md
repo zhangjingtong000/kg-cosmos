@@ -120,14 +120,14 @@ kg-cosmos/
 ├── src/            抽取、本体、图库、问答（Python）
 ├── tools/          serve.py、数据构建、指标守门与 CDP 回归脚本
 ├── web/            8 个主页面 + kg-data/ 产物 + legacy/ 历史页
-├── data/           金标与质量产物（106 个文件 / 10.4 MB；盲判答案 `l5-validity-key.json` 不入库）
+├── data/           金标与质量产物（106 个文件 / 10.6 MB；盲判答案 `l5-validity-key.json` 不入库）
 ├── docs/           设计、评测、口径与测试细节（53 份）
 ├── tests/          pytest 用例
 ├── assets/         README 截图与视觉素材
 └── RUNBOOK.md      全量数据的重算顺序
 ```
 
-整仓按 `git ls-files` 口径 **594 个文件 / 25.2 MB**，只带能跑起来的最小样本；全量语料与评测快照需按 RUNBOOK 自行生成。
+整仓按 `git ls-files` 口径 **595 个文件 / 25.2 MB**，只带能跑起来的最小样本；全量语料与评测快照需按 RUNBOOK 自行生成。
 
 ## 许可
 
