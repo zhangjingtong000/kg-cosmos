@@ -101,7 +101,7 @@ LLM 抽取需要 `DEEPSEEK_API_KEY`（云端）或本机 Ollama；只看界面�
 - **六层各测各的**：实体、端点、谓词、三元组、证据不共用一份总金标，每层有自己的判据与样本；对外报 PPV、κ，不报笼统准确率。
 - **指标可溯源**：每个数都落在 `data/quality/`，`python tools/check_doc_numbers.py` 拿权威值核 README、RUNBOOK 与页面，对不上就报红；缺全量产物时它降级跳过并说明。
 - **三维布局**：Louvain 社区决定团的位置，跨社区的边聚成纤维；前端直接吃 JSON，没有后端也能转起来。
-- **测试**：`python -m pytest -q` 在干净 clone 上 416 passed / 7 skipped（收集 423 条）。7 条 skip 全是「缺 Neo4j 与大文件」，逐条原因与恢复方法见 [docs/TESTING.md](docs/TESTING.md)。CI 跑 `ubuntu-latest`（Python 3.11/3.12）与 `windows-latest` 两个 job —— Windows 那个按 **cp936** 条件跑（`PYTHONIOENCODING=gbk`，**不设** `PYTHONUTF8`），用来盯「非 UTF-8 控制台也能跑」这条；GitHub runner 默认的 cp1252 不是中文 Windows 的真实条件。
+- **测试**：`python -m pytest -q` 在干净 clone 上 416 passed / 7 skipped（收集 423 条）。7 条 skip 全是「缺 Neo4j 与大文件」，逐条原因与恢复方法见 [docs/TESTING.md](docs/TESTING.md)。CI 跑 `ubuntu-latest`（Python 3.11/3.12）与 `windows-latest` 两个 job。Windows 那个分两步：pytest 用 UTF-8 模式跑（标准 runner 的 ANSI 代码页是 cp1252、不是中文 Windows 的 cp936，不设 `PYTHONUTF8` 会假红 7–8 条「父进程解码子进程中文输出」的断言），另加一条 `serve.py --check` 的 **cp936 烟测**（不设 `PYTHONUTF8`、强制 cp936 stdout，emoji 兜底一旦失效就退出 1）。
 
 ## 已知边界
 
