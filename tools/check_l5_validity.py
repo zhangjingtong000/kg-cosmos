@@ -18,9 +18,14 @@
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from idempotent_write import dumps, write_if_changed
+# 非 UTF-8 控制台（Windows cp936）下把 emoji 降级成 ASCII：本脚本打印 `✅`，
+# cp936 下会在**写产物之前**抛 `UnicodeEncodeError`（2026-11-29 实测）。
+import _console  # noqa: E402
+_console.install_ascii_fallback()
 
 ROOT = Path(__file__).resolve().parent.parent
 Q = ROOT / 'data' / 'quality'
@@ -28,6 +33,13 @@ PROBE = Q / 'l5-validity-probe.json'
 SAMPLE = Q / 'l5-validity-sample.jsonl'
 KEY = Q / 'l5-validity-key.json'
 LABELS = Q / 'l5-validity-labels.jsonl'      # 人工盲判落盘（可不存在）
+
+# 本脚本**会重算并落盘**。落点默认仍是 `data/quality/l5-validity-check.json`，
+# 但 `KG_OUTPUT_DIR` 可以把它指到临时目录 —— `verify_all.py` 就是这么跑的。
+# **为什么必须能重定向（2026-11-29）**：干净 clone 里 `relation-verify-all.json`
+# 不在仓库 ⇒ 这里算出的 `threshold_sensitivity` 是空的，一跑回归就把被跟踪的
+# `l5-validity-check.json` 覆盖掉 5 行阈值敏感性，而 `check_doc_numbers.py` 仍全绿。
+OUT_PATH = Path(os.environ.get('KG_OUTPUT_DIR') or Q) / 'l5-validity-check.json'
 
 
 def main():
@@ -266,7 +278,9 @@ def main():
         print(f'     当前进度 {n_label}/{n_sample}。在此之前只有上列**代理证据**。')
 
     # 幂等写：内容没变就不碰 mtime（否则跑回归会刷新它，让下游变 STALE）。
-    write_if_changed(Q / 'l5-validity-check.json', dumps({
+    # ⚠️ 落点可能是 `KG_OUTPUT_DIR`（回归时指到 tmp），所以先确保目录在。
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    write_if_changed(OUT_PATH, dumps({
         'probe': {'forms_spread_pp': round(spread, 2), 'rates': rates,
                   'p2_delta_pp': round(delta, 2) if len(p2) == 2 else None,
                   'p3_flip_rate': p3['flip_rate'], 'p4_strict_ppm': round(strict, 3)},

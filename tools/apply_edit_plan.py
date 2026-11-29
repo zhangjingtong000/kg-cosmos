@@ -56,6 +56,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))          # 为了 import _paths
 from _paths import rel as _rel  # noqa: E402
+# 非 UTF-8 控制台（Windows cp936）下把 emoji 降级成 ASCII。
+# 本脚本打印 `⚠️` / `✅` / `❌`，cp936 下 `UnicodeEncodeError` 会让
+# `tests/test_edit_plan.py` 的 3 条用例变红（2026-11-29 实测）。
+import _console  # noqa: E402
+_console.install_ascii_fallback()
 GRAPHS = ROOT / 'data' / 'corpus' / 'graphs'
 BACKUP = ROOT / 'data' / 'quality' / 'backup'
 Q = ROOT / 'data' / 'quality'

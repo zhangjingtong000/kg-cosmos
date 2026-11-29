@@ -36,6 +36,11 @@ ROOT = str(ROOT)
 # `_rel` 的实现抽到 `tools/_paths.py`（见 N1 的说明）。
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from _paths import rel as _shared_rel  # noqa: E402
+# 非 UTF-8 控制台（Windows cp936）下把 emoji 降级成 ASCII。
+# **为什么在这里做**：本脚本会打印 `📦`(U+1F4E6) 等符号，cp936 下直接抛
+# `UnicodeEncodeError`；`tests/test_metric_archive.py` 因此变红（2026-11-29 实测）。
+import _console  # noqa: E402
+_console.install_ascii_fallback()
 
 Q = os.path.join(ROOT, 'data', 'quality')
 # 当前文件路径可用 `KG_CURRENT_FILE` 重定向（测试用），否则写仓库里的真实文件。

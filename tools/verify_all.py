@@ -14,14 +14,56 @@
   python tools/verify_all.py            # 全部
   python tools/verify_all.py --fast     # 跳过耗时的 PDF 截图对比
   python tools/verify_all.py --data-only  # 只跑数据侧（不需浏览器/静态站）
+
+【2026-11-29 两条修正】
+
+1. **重算产物写 tmp，不写回被跟踪文件**：以前跑一遍本脚本，`git status` 会多出
+   `data/quality/l8-structure-audit.json` 与 `data/quality/l5-validity-check.json`
+   两处改动（20785 节点口径被重算成 179 节点口径，且丢了 `threshold_sensitivity`）——
+   因为干净 clone 里 `nebula.json` 是单篇样本、`relation-verify-all.json` 不在仓库。
+   现在统一用 `KG_OUTPUT_DIR` 把这两份重算结果指到临时目录。
+2. **cp936 不再崩**：本脚本自己打印 ✅/❌/⏭，非 UTF-8 控制台下会在汇总前抛
+   `UnicodeEncodeError`（经 `tools/_console.py` 把 emoji 降级成 ASCII）。
+   子进程更普遍 —— `l8_structure_audit.py`（`⇒`）、`check_l5_validity.py`（`✅`）、
+   `cdp_verify_net_guard.py`（`❌`）都会在写产物前崩，所以子进程统一用
+   `PYTHONIOENCODING=<本地编码>:backslashreplace` 启动，本脚本也按同一编码解码。
 """
 import json
+import locale
 import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _console  # noqa: E402
+
+# 非 UTF-8 控制台（Windows cp936）下把 emoji 降级成 ASCII。
+# **这一处必须做**：本脚本自己就打印 ✅ / ❌ / ⏭，cp936 下第 388 行会抛
+# `UnicodeEncodeError: 'gbk'`，整套回归直接崩在汇总之前（2026-11-29 实测）。
+_console.install_ascii_fallback()
+
+# ── 子进程的输出编码（2026-11-29 修）──────────────────────────────────────
+# 本脚本跑的是**一整队** tools/*.py。它们大多会打印 `✅` / `❌` / `⇒`，
+# 而 Windows 上子进程的 stdout 编码是 cp936（GBK）—— 好几个脚本因此直接抛
+# `UnicodeEncodeError`，在写产物**之前**就退出：`l8_structure_audit.py`（`⇒`）、
+# `check_l5_validity.py`（`✅`）、`cdp_verify_net_guard.py`（`❌`）……
+# 只修三个入口脚本不够，整队都得能跑。
+#
+# 做法：给所有子进程下发 `PYTHONIOENCODING=<本地编码>:backslashreplace` ——
+# 编不出的字符写成 `\u274c` 这样的转义，**不抛异常**；中文保持本地编码。
+# 同时本脚本按同一个编码解码子进程输出：原来固定按 utf-8 解，在 cp936 下
+# 连"后端不可用"这种中文判定都会变成乱码而失效。
+def _child_encoding():
+    spec = os.environ.get('PYTHONIOENCODING') or ''
+    enc = spec.split(':')[0].strip()
+    return enc or locale.getpreferredencoding(False) or 'utf-8'
+
+
+CHILD_ENC = _child_encoding()
 
 CHECKS = [
     ("导航页 · 链接可达 · 示意图未溢出", ["tools/cdp_verify_nav.py"]),
@@ -348,12 +390,28 @@ def run(label, args, timeout=300, retry_on=None):
     断言不符（数字对不上、页面元素缺失）仍然是红：那才是"功能坏了"。
     """
     attempts = 2 if retry_on else 1
+    env = dict(os.environ)
+    # 子进程一律用「本地编码 + backslashreplace」写输出（原因见 CHILD_ENC 处）。
+    # 若用户自己设了 PYTHONIOENCODING，就尊重的它的编码名，只补错误处理器。
+    spec = env.get('PYTHONIOENCODING') or ''
+    env['PYTHONIOENCODING'] = spec if ':' in spec else (spec or CHILD_ENC) + ':backslashreplace'
+    if OUT_DIR is not None:
+        # ── 重算产物写 tmp，**不写回被跟踪文件**（2026-11-29 修）──────────
+        # `l8_structure_audit.py` 读 `web/kg-data/nebula.json`（干净 clone 里是
+        # 179 节点的单篇样本）后写 `data/quality/l8-structure-audit.json`；
+        # `check_l5_validity.py` 重算时写 `data/quality/l5-validity-check.json`
+        # （缺 `relation-verify-all.json` 时 threshold_sensitivity 会变空）。
+        # 两处都会把**被 git 跟踪的数据**从 20785 口径改成 179 口径，
+        # 而且跑完 `check_doc_numbers.py` 仍全绿 —— 正是它承诺要防的
+        # "数据变了指标没重算"。两个脚本都认 `KG_OUTPUT_DIR`，这里统一下发。
+        env['KG_OUTPUT_DIR'] = str(OUT_DIR)
     for attempt in range(attempts):
         t0 = time.time()
         try:
             p = subprocess.run([sys.executable] + args, capture_output=True,
-                               text=True, encoding="utf-8", errors="replace",
-                               timeout=timeout, cwd=str(Path(__file__).parent.parent))
+                               text=True, encoding=CHILD_ENC, errors="replace",
+                               timeout=timeout, cwd=str(Path(__file__).parent.parent),
+                               env=env)
             out = (p.stdout or "") + (p.stderr or "")
             ok = p.returncode == 0
         except subprocess.TimeoutExpired:
@@ -364,6 +422,16 @@ def run(label, args, timeout=300, retry_on=None):
             break
         print(f"⏳ {label:38s} {dt:6.1f}s  偶发失败（CDP 未就绪），重试一次…")
     tail = [ln for ln in out.strip().splitlines() if ln.strip()][-1:] or [""]
+
+    # ── 「未验证」⇒ 跳过，但**必须写明未验证**（2026-11-29 修）──────────
+    # 守门脚本自己报"缺权威产物、这组没断言"时，在**最后一行**打 `NOT-VERIFIED` 标记，
+    # 而不是抛 `FileNotFoundError` 让本脚本把它当"缺数据"吞掉。
+    # 判据只看最后一行：否则脚本"既有未验证项、又有真失败"时会被误当成跳过。
+    # 用 ASCII 是因为子进程的输出编码是本地编码（cp936），中文关键词在别的机器上可能花掉。
+    if not ok and 'NOT-VERIFIED' in tail[0]:
+        SKIPPED.append(f'{label}（未验证：{tail[0][:60]}）')
+        print(f"⏭  {label:38s} {dt:6.1f}s  未验证（缺权威产物），不算绿：{tail[0][:70]}")
+        return True
 
     # ── 缺依赖/缺数据 ⇒ 跳过，不算红（2026-11-28）────────────────────────
     if not ok and any(k in out for k in MISSING_DEPS):
@@ -422,6 +490,13 @@ PLAYWRIGHT_MISSING = (
 
 RESULTS = []
 SKIPPED = []          # 因缺依赖而整组/单项跳过（2026-11-28）
+# 本轮的「重算产物」目录。`main()` 里建，下发给所有子进程（`KG_OUTPUT_DIR`）。
+# **为什么要有它（2026-11-29 修）**：`verify_all.py` 跑一遍会把
+# `data/quality/l8-structure-audit.json`、`data/quality/l5-validity-check.json`
+# 从 20785 节点口径重算成 179 节点口径（nodes 20785→179、edges 28405→147），
+# 还丢掉 `threshold_sensitivity` —— 因为干净 clone 里读的是单篇样本与缺文件的输入。
+# 于是"跑回归"本身污染了被跟踪的数据，而跑完再跑 `check_doc_numbers.py` 仍全绿。
+OUT_DIR = None
 
 # ── 前置依赖探测 ────────────────────────────────────────────────────────
 # 干净 clone 上不保证有 8098 静态站，也不保证装了 Chrome。缺任一项时**跳过前端组**
@@ -520,6 +595,7 @@ def run_or_skip(label, args, quiet=False, **kwargs):
 
 
 def main():
+    global OUT_DIR
     fast = "--fast" in sys.argv
     # K12（2026-09-16）：两个新开关，给**界面上的「当场跑一遍」**用。
     #
@@ -532,6 +608,12 @@ def main():
     # `--json`：把每项结果打成 JSON（由界面解析渲染）。
     data_only = "--data-only" in sys.argv
     as_json = "--json" in sys.argv
+
+    # 重算产物统一落到 tmp（见 `OUT_DIR` 的说明）。**每轮一个新目录**，
+    # 打印出来方便看"某个读数是怎么算的"，但不进 git。
+    OUT_DIR = Path(tempfile.mkdtemp(prefix='kg-verify-'))
+    if not as_json:
+        print(f"重算产物写入 {OUT_DIR}（不写回被跟踪的 data/quality/*.json）")
 
     if not as_json:
         print("=" * 100)

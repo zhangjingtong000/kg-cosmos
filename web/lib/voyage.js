@@ -542,43 +542,51 @@ if (MOTION_OFF) {
 }
 if (MOTION_OFF) document.querySelectorAll('.ch').forEach(c => c.classList.add('seen'));
 
-/* ── 页面上的数据规模 ───────────────────────────────────────────────────── */
-fetch('./kg-data/nebula.json')
+/* ── 页面上的数据规模 ────────────────────────────────────────────────────── */
+// 2026-11-29 修（P0）：这里原先读 `./kg-data/nebula.json`，而那份产物是
+// **单篇论文的最小样本**（179 节点 / 163 边 / 1 篇论文），于是它把首屏的
+// 概览口径（20785 节点 / 30000 边）覆盖成了 1/100 ——
+// 落地页印「实体 · 真实抽取 179」，README 写 20785，两边差 100 倍。
+//
+// 权威规模在 `analytics.json` 的 `scale`（概览层口径），评测全集边数在
+// `meta.calibers.eval_full.edges`。`nebula.json` 只当单图示例，不再供首屏取数。
+// 若这份产物取不到，就保留 HTML 里 `data-count` 的静态值（同为 20785 / 30000），
+// **不再退回到单篇样本**。
+fetch('./kg-data/analytics.json')
   .then(r => r.ok ? r.json() : null)
   .then(D => {
     if (!D) return;
     const lf = document.getElementById('liveFacts');
     if (!lf) return;
-    const n = (D.nodes || []).length;
-    const e = (D.edges || []).length;
-    const c = (D.communities || []).length;
-    // ── 2026-09-15：把概览层的两个规模数字也改成**实测值** ────────────────
-    // 它们此前写死在 HTML 的 `data-count` 里（`18780` / `29120`），
-    // 而概览口径在 P7 之后已变成 `19427` / `30000` —— **界面上印着过期数字**。
-    // 这与 `check_doc_numbers.py` 盯 README 的道理一样，只是守门脚本不查 HTML。
+    const S = D.scale || {};
+    const cal = (D.meta && D.meta.calibers) || {};
+    const n = Number(S.nodes);
+    const e = Number(S.edges);
+    const c = Number(S.communities);
+    const ev = Number((cal.eval_full || {}).edges);
+    const num = v => Number.isFinite(v) ? v.toLocaleString() : '—';
     // 动画由 `IntersectionObserver` 在滚到那一屏时才触发，
-    // 而这里读 `nebula.json` 只要几百毫秒 ⇒ 更新来得及；
+    // 而这里读 `analytics.json` 只要几百毫秒 ⇒ 更新来得及；
     // 同时直接写 `textContent`，以防该屏已经被播过一遍。
     const setFig = (id, v) => {
+      if (!Number.isFinite(v)) return;
       const el = document.getElementById(id);
       if (!el) return;
       el.dataset.count = String(v);
-      el.textContent = Number(v).toLocaleString();
+      el.textContent = v.toLocaleString();
     };
     setFig('figNodes', n);
     setFig('figEdges', e);
+    const item = (v, label) => Number.isFinite(v)
+      ? '<span class="it"><span class="v">' + num(v) + '</span>'
+        + '<span class="l">' + label + '</span></span>'
+      : '';
     lf.innerHTML =
-      '<span class="it"><span class="v">' + n.toLocaleString() + '</span>'
-      + '<span class="l">实体 · 真实抽取</span></span>'
-      + '<span class="it"><span class="v">' + e.toLocaleString() + '</span>'
-      // 2026-09-15 改：`e` 是**概览层导出的边数**（受 `--max-edges` 上限约束，
-      // 现在是 30000），**不等于评测全集**。
-      // 原文案把两个口径并进一个标签，读起来像"30000 就是评测全集"。
-      // 2026-09-19 修：这里的评测全集旧值 43867 已改成 45708
-      // （`check_doc_numbers.py` 的 DOCS 不含本文件，原来漏了；现由
-      //  `tools/verify_firstscreen_numbers.py` 在真实 DOM 上盯住）。
-      + '<span class="l">关系 · 概览层导出（评测全集 45708）</span></span>'
-      + '<span class="it"><span class="v">' + c + '</span>'
-      + '<span class="l">社区 · Louvain</span></span>';
+      item(n, '实体 · 真实抽取')
+      // `e` 是**概览层导出的边数**（受 `--max-edges` 上限约束，现在是 30000），
+      // **不等于评测全集**：两个口径必须并排写，否则 30000 会被读成全集。
+      + item(e, '关系 · 概览层导出'
+        + (Number.isFinite(ev) ? '（评测全集 ' + num(ev) + '）' : ''))
+      + item(c, '社区 · Louvain');
   })
   .catch(() => {});

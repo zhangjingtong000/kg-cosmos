@@ -18,8 +18,7 @@
 **零依赖看界面**（只用 Python 标准库）：
 
 ```bash
-python tools/serve.py --static      # Windows 先 $env:PYTHONUTF8='1'
-# → http://127.0.0.1:8098/web/
+python tools/serve.py --static      # → http://127.0.0.1:8098/web/
 ```
 
 界面直接读仓库自带的产物与 `web/kg-data/demo/` 示例，开箱即可浏览。仓库自带的产物：
@@ -29,7 +28,7 @@ python tools/serve.py --static      # Windows 先 $env:PYTHONUTF8='1'
 | `web/kg-data/filaments.json` | 12090 节点 / 120 条纤维 / 18 社区 | 3D 主视图与社区导航 |
 | `web/kg-data/community-summaries.json` | 18 个社区 | 社区概览 |
 | `web/kg-data/analytics.json` | 六层指标 + 结构统计 | 分析面板 |
-| `web/kg-data/nebula.json` | 179 节点 / 163 边 / 1 篇论文 | 单图渲染与测试锚点 |
+| `web/kg-data/nebula.json` | 179 节点 / 163 边 / 1 篇论文（**示例样本**） | 单图渲染与测试锚点；**不是首页规模口径**（首页读 `analytics.json` 的 20785 / 30000） |
 | `web/kg-data/demo/` | 17 个文件 / 255 KB，裁到 20 节点 | 其余页面的兜底示例（带 `_demo` 标记） |
 
 `python tools/serve.py --check` 只做前置检查（数据、端口、依赖、Neo4j）不起服务；`--port` 可改端口。
@@ -38,7 +37,7 @@ Neo4j 是可选的：只有重跑管线、重导图库和 4 条联库用例才�
 **完整链路**（抽取 + 后端）：
 
 ```bash
-$env:PYTHONUTF8 = '1'                 # Windows 必设；Linux / macOS 跳过
+$env:PYTHONUTF8 = '1'                 # 可选：Windows 控制台非 UTF-8 时脚本会自动降级 emoji
 pip install -r requirements.lock      # 精确版本；requirements.txt 只有下界
 python tools/serve.py                 # 前置检查后起 http://127.0.0.1:8000/
 ```
@@ -102,7 +101,7 @@ LLM 抽取需要 `DEEPSEEK_API_KEY`（云端）或本机 Ollama；只看界面�
 - **标签由 LLM 生成，不是人工金标**：L5 那 200 条盲判是两个会话各判一次（只重叠 30 条），κ=0.236 读作「与 LLM 判定标签的一致性」，不能读作与人工标注者的一致性。
 - **全量数据不随仓库**：全量评测快照 287 MB、33 份语料 PDF、`data/models/` 7.7 GB 都在仓库外；页面先吃 `web/kg-data/demo/` 的 20 节点示例，示例数字不是评测结果。重建顺序见 [RUNBOOK.md](RUNBOOK.md)。
 - **L4 第二判定者未做**：`tools/l4_second_judge.py` 不在仓库，「25.73% 是判别器弱，还是本体边界不可复现」这个决定性对照还没跑。
-- **Windows 控制台先设 `PYTHONUTF8=1`**：`tools/metric_provenance.py` 会打印 emoji，cp936 下 `UnicodeEncodeError` 会让 1 条测试变红。
+- **Windows 控制台不设 `PYTHONUTF8=1` 也能跑**：cp936 下曾实测 **4 failed**（`test_edit_plan` 3 条 + `test_metric_archive` 1 条，全是 `UnicodeEncodeError`），`tools/verify_all.py` 自己也会在第 388 行崩。现在 `verify_all.py` / `metric_provenance.py` / `apply_edit_plan.py` 在非 UTF-8 控制台把 emoji 降级成 ASCII 标记，干净 clone 实测 **416 passed / 7 skipped**。
 - **5 个页面仍依赖 esm.sh**（`web/legacy/` 里的历史原型页）：断网时由 `web/lib/net-guard.js` 拦成明确提示，不会白屏。
 
 <!-- esm-sh-pages: runtime=community-atlas,force-explorer,force-graph,graph-2d,official-3-text mention_only=index,index-classic,official-1-blocks -->

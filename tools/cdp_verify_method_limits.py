@@ -11,15 +11,43 @@
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 import urllib.request
+from pathlib import Path
 
 import websocket
 
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
 URL = 'http://127.0.0.1:8098/web/method-limits.html'
+
+ROOT = Path(__file__).resolve().parent.parent
+# 页面读 `./kg-data/method-limits.json`；干净 clone 里静态站会回退到 `demo/` 那份。
+# **期望条数从数据读，不写死 243**（2026-11-29 修）：243 是上游 claims.json 的原始
+# `CONTRADICTS` 条数，而干净 clone 里页面实际渲染的是 demo 的 10 条 ——
+# 原来那条断言等于逼着页面去凑一个它没有的数字。
+DATA_FULL = ROOT / 'web' / 'kg-data' / 'method-limits.json'
+DATA_DEMO = ROOT / 'web' / 'kg-data' / 'demo' / 'method-limits.json'
+
+
+def expected():
+    """返回 (期望条数, 是否示例数据, 数据文件)。"""
+    p = DATA_FULL if DATA_FULL.exists() else DATA_DEMO
+    d = json.loads(p.read_text(encoding='utf-8'))
+    meta = d.get('meta') or {}
+    items = 0
+    for dim in d.get('dimensions') or []:
+        items += len(dim.get('items') or [])
+    # 判据以实际条目为准（与页面一致）；meta.total 只用来交叉核对。
+    return items, d.get('_demo') is True, p, meta
+
+
+def _text_num(s):
+    """把 `10` / `1,234` 读成 int；读不出返回 None。"""
+    m = re.search(r'\d[\d,]*', str(s or ''))
+    return int(m.group(0).replace(',', '')) if m else None
 
 
 def cdp(ws, method, params=None, state=None):
@@ -82,10 +110,31 @@ def main():
         if not ok:
             fails.append('页面未就绪')
 
+        want_total, want_demo, data_path, meta = expected()
+        print(f'[0] 期望值：{want_total} 条' +
+              f'（{data_path.relative_to(ROOT)}' + ('，示例数据' if want_demo else '') + '）')
+        if meta.get('total') is not None and int(meta['total']) != want_total:
+            fails.append(f'{data_path.name} 自相矛盾：meta.total={meta["total"]}，'
+                         f'实际条目 {want_total}')
+
         total = ev(ws, "document.querySelectorAll('#grid .card').length")
         print(f'[1] 初始卡片数: {total}')
-        if total != 243:
-            fails.append(f'初始卡片数应为 243，实为 {total}')
+        if total != want_total:
+            fails.append(f'初始卡片数应为 {want_total}（数据文件实际条目），实为 {total}')
+
+        # 标题里的「N 条能力判断」必须与统计卡 / 实际卡片数一致
+        head = ev(ws, "document.querySelector('h1 .tail').textContent")
+        print(f'[1b] 标题尾注: {head!r}')
+        m = re.search(r'(\d+)\s*条能力判断', str(head or ''))
+        if not m:
+            fails.append(f'标题尾注里读不到「N 条能力判断」：{head!r}')
+        elif int(m.group(1)) != total:
+            fails.append(f'标题写 {m.group(1)} 条能力判断，实际渲染 {total} 条')
+        if want_demo and '示例' not in str(head or ''):
+            fails.append(f'数据是示例（_demo），标题尾注却没标「示例数据」：{head!r}')
+        kpi = ev(ws, "document.querySelector('#kpis .kpi b').textContent")
+        if _text_num(kpi) != total:
+            fails.append(f'统计卡「条能力判断」显示 {kpi!r}，实际渲染 {total} 条')
 
         # 筛选下拉是否按出现次数降序、且带计数
         opts = ev(ws, """[...document.getElementById('dimSel').options]

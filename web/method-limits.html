@@ -312,7 +312,7 @@ body > *:where(:not(#atmo)):where(:not(#veil)){position:relative;z-index:1}
 <div class="wrap">
 <header>
   <small class="eyebrow">kg cosmos · method capability map</small>
-  <h1>方法能力与局限<span class="tail">17 篇论文，178 个方法，243 条能力判断</span></h1>
+  <h1>方法能力与局限<span class="tail">17 篇论文，178 个方法 —— 条数见下方统计</span></h1>
   <p class="lede" id="lede"></p>
   <div class="kpis" id="kpis"></div>
   <nav class="toc" id="toc" aria-label="主题索引"></nav>
@@ -332,10 +332,11 @@ body > *:where(:not(#atmo)):where(:not(#veil)){position:relative;z-index:1}
 
 <div class="note">
   <p><b>口径：这是一张「方法 → 能力维度」的清单，不是矛盾清单。</b>
-     这 243 条原本被抽成 <code>CONTRADICTS</code> 边，但 243 条只对应 242 个不同的
-     (方法, 维度) 对 —— 没有任何一对被两篇以上论文同时表态，也就是说，构成矛盾所需的
-     「两方」根本不存在。它们的真实语义是「某方法在某项能力上的表现或局限」，
-     故改作本视图。</p>
+     上游 <code>claims.json</code> 里原本有 <b>243</b> 条被抽成 <code>CONTRADICTS</code> 边，
+     但 243 条只对应 242 个不同的 (方法, 维度) 对 —— 没有任何一对被两篇以上论文同时表态，
+     也就是说，构成矛盾所需的「两方」根本不存在。它们的真实语义是
+     「某方法在某项能力上的表现或局限」，故改作本视图。
+     <span id="noteTotal"></span></p>
   <p>每条记录都拖着一次原始判定：<strong>REJECTED</strong>（原文不支持它构成矛盾）或
      <strong>SUSPECTED</strong>（灰区待复核）。既然前提不成立，本视图不把它当主信息，
      只作为行末的一个小标记保留可追溯性。上游 <code>claims.json</code> 里还有一批
@@ -361,7 +362,7 @@ const HOT = new Set();
 let DATA = null, ITEMS = [], view = [];
 
 /* ── 主题分组 ────────────────────────────────────────────────────────────
-   243 条平铺成一面等权重的砖墙是这一页原本的问题。这里按「方法名 + 能力维度」
+   这批条目平铺成一面等权重的砖墙是这一页原本的问题。这里按「方法名 + 能力维度」
    的关键词把它们归到 8 个主题里，第一个命中的规则胜出。规则是**阅读辅助**：
    它不改动任何原始字段，也不声称这是原文的分类体系。 */
 const GROUPS = [
@@ -590,6 +591,38 @@ function render() {
 
 function boot() {
   const m = DATA.meta;
+
+  /* 展平成条目项。**先建 ITEMS、再写标题与统计卡**：
+     标题里的「N 条能力判断」必须等于页面真正渲染出来的条数，
+     否则就回到 2026-11-29 之前那个症状 —— 标题写 243（上游 claims 的原始条数），
+     紧挨着的统计卡写 10（干净 clone 里 demo 数据的实际条数）。 */
+  ITEMS = [];
+  for (const d of DATA.dimensions) {
+    if (d.count >= 2) HOT.add(d.name);
+    for (const it of d.items) ITEMS.push(Object.assign({ dim: d.name }, it));
+  }
+  /* 数据条数以**实际展平出来的条目**为准；meta 里若写了别的数，说明上游不一致，
+     在控制台留一条警告（页面本身不撒谎）。 */
+  const total = ITEMS.length;
+  const isDemo = DATA._demo === true;
+  if (m.total != null && Number(m.total) !== total) {
+    console.warn('[method-limits] meta.total=' + m.total + ' 与实际条目 ' + total + ' 不一致，页面按实际条目显示');
+  }
+
+  const tail = document.querySelector('h1 .tail');
+  if (tail) {
+    tail.textContent = `${m.papers} 篇论文，${m.subjects} 个方法，${total} 条能力判断`
+      + (isDemo ? '（示例数据）' : '');
+  }
+  /* 页末口径说明里那句「本页收录多少条」也跟随实际数据，并标出示例身份：
+     demo 只有 10 条，全量重建后才是上游的 243 条。 */
+  const noteTotal = document.getElementById('noteTotal');
+  if (noteTotal) {
+    noteTotal.textContent = isDemo
+      ? `本页当前是示例数据：${total} 条（裁自 demo），全量重建后为 243 条。`
+      : `本页收录 ${total} 条。`;
+  }
+
   document.getElementById('lede').innerHTML =
     `把 <b>${m.subjects}</b> 个方法在 <b>${m.dimensions}</b> 个能力维度上的表态，按主题归成 8 组读：`
     + `每组先给被反复提到的核心条目，其余压成组尾的一行注记。`
@@ -597,17 +630,11 @@ function boot() {
     + `原因见页末口径说明。`;
 
   document.getElementById('kpis').innerHTML = [
-    [m.total, '条能力判断'], [m.subjects, '个方法'], [m.dimensions, '个能力维度'],
+    [total, '条能力判断'], [m.subjects, '个方法'], [m.dimensions, '个能力维度'],
     [m.papers, '篇来源论文'],
     [`REJECTED ${m.status_counts.REJECTED} · SUSPECTED ${m.status_counts.SUSPECTED}`, '原判定状态'],
   ].map(([v, l], i) => `<div class="kpi${i === 4 ? ' wide' : ''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 
-  /* 展平成条目项 */
-  ITEMS = [];
-  for (const d of DATA.dimensions) {
-    if (d.count >= 2) HOT.add(d.name);
-    for (const it of d.items) ITEMS.push(Object.assign({ dim: d.name }, it));
-  }
   NAMES = new Map();
   for (const it of ITEMS) NAMES.set(it.subject, (NAMES.get(it.subject) || 0) + 1);
   // 组内排序：先核心、再按方法名——注记行读起来也有顺序

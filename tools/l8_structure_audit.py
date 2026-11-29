@@ -18,12 +18,14 @@
 
 用法：
   python tools/l8_structure_audit.py
+  KG_OUTPUT_DIR=<临时目录> python tools/l8_structure_audit.py   # 回归用：不写回被跟踪文件
 """
 # 路径以本文件为锚点解析，不写死盘符——演示机不一定把仓库放在 D 盘。
 from pathlib import Path as _Path
 _HERE = _Path(__file__).resolve()
 ROOT = _HERE.parent.parent          # tools/*.py 与 src/*.py 都在根目录下一层
 import json
+import os
 import random
 import statistics as st
 import sys
@@ -35,9 +37,22 @@ import networkx as nx
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 from ontology import ENTITY_TYPES, RELATION_TYPES   # noqa: E402
 
+# 非 UTF-8 控制台（Windows cp936）下把 emoji/符号降级成 ASCII。
+# 本脚本打印 `⇒`(U+21D2)，GBK 里没有 ⇒ cp936 下会在**写产物之前**崩
+# （`verify_all.py` 里它曾经因此整项报红，2026-11-29 实测）。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _console  # noqa: E402
+_console.install_ascii_fallback()
+
 WEB = ROOT / "web/kg-data"
 QUAL = ROOT / "data/quality"
-OUT = QUAL / "l8-structure-audit.json"
+# 重算结果的落点。默认仍写 `data/quality/`（人手动重建产物时用），
+# 但 `KG_OUTPUT_DIR` 可以把它指到临时目录 —— `verify_all.py` 就是这么用的。
+# **为什么必须能重定向（2026-11-29）**：干净 clone 里 `nebula.json` 是 179 节点的
+# 单篇样本，跑一次回归就会把被跟踪的 `l8-structure-audit.json` 从
+# 20785 口径改成 179 口径（nodes 20785→179、edges 28405→147），
+# 而跑完 `check_doc_numbers.py` 仍全绿 —— "数据变了指标没重算"的典型。
+OUT = Path(os.environ.get("KG_OUTPUT_DIR") or QUAL) / "l8-structure-audit.json"
 
 # 本体类数从唯一来源取，不再硬编码字面量。
 # 原先这里写 `ONTOLOGY_ENTITIES = 15`，而 2026-09-12 给存储层加了派生标签
@@ -168,6 +183,7 @@ def main():
             "top1pct_degree_share": round(top1pct, 2),
         },
     }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n报告已写出: {OUT}")
 

@@ -6,7 +6,7 @@
 ## 怎么跑
 
 ```bash
-# Windows 控制台先设 PYTHONUTF8=1（见下）
+# 不设 PYTHONUTF8 也能跑：非 UTF-8 控制台下脚本会把 emoji 降级成 ASCII（见下）
 python -m pytest -q
 ```
 
@@ -31,13 +31,18 @@ Python 3.13.0 / pytest 9.0.2，Windows，设 `PYTHONUTF8=1`）：
 后 `neo4j console`）再跑全量，结果是 **420 passed, 3 skipped** —— 4 条联库用例全绿。
 所以表里的 skip 确系缺环境，不是坏测试。
 
-## `PYTHONUTF8=1`
+## 控制台编码（`PYTHONUTF8` 不必再设）
 
-不设时**唯一的失败**是 `test_metric_archive.py::test_write_archives_exactly_one_new_copy`：
-`tools/metric_provenance.py` 打印 `📦`(U+1F4E6)，cp936 控制台下 `UnicodeEncodeError`
-让子进程退出码变 1，而断言的是 `returncode == 0`。源项目完整树里是 4 条同类失败
-（另有 `tools/apply_edit_plan.py` 打印 `⚠️`/`✅`/`❌` 的 3 条），精简树把这几条用例
-变成 skip 后只剩 1 条。
+2026-11-29 在干净 clone、**不设 `PYTHONUTF8`** 的 Windows cp936 控制台上实测：
+**4 failed / 412 passed / 7 skipped**，四条全是 `UnicodeEncodeError` ——
+`test_edit_plan` 3 条（`tools/apply_edit_plan.py` 打印 `⚠️`/`✅`/`❌`）+
+`test_metric_archive` 1 条（`tools/metric_provenance.py` 打印 `📦`）。
+同一天还发现 `tools/verify_all.py` 自己会崩在第 388 行的 `❌` 上，整套回归没跑到汇总。
+
+现在 `tools/_console.py` 提供一层「stdout emoji → ASCII」降级
+（`✅ → [OK]`、`❌ → [X]`、`⚠️ → [!]`、`📦 → [box]`，中文不动），
+上面三个脚本都在入口处装了它。**加不加 `PYTHONUTF8=1` 现在都是
+416 passed / 7 skipped**；加它只是让控制台仍显示 emoji。
 
 ## 已补进的小数据（解除 skip 的经过）
 
@@ -77,3 +82,11 @@ python tools/verify_all.py --fast         # --fast 跳过耗时的 PDF 截图对
 ```
 
 各 `tools/cdp_verify_*.py` 的具体断言写在 `tools/verify_all.py` 的 `CHECKS` 注释里。
+
+**2026-11-29 修：跑回归不再污染被跟踪的数据。** 以前跑一遍 `verify_all.py`，`git status`
+会多出两处改动：`data/quality/l8-structure-audit.json`（nodes 20785→179、edges 28405→147）
+与 `data/quality/l5-validity-check.json`（丢掉 5 行 `threshold_sensitivity`）——
+干净 clone 里 `nebula.json` 是单篇样本、`relation-verify-all.json` 不在仓库。
+更糟的是跑完再跑 `check_doc_numbers.py` 仍全绿，正是它承诺要防的"数据变了指标没重算"。
+现在两个脚本都认 `KG_OUTPUT_DIR`，`verify_all.py` 每轮建一个 `kg-verify-*` 临时目录
+并把重算结果写在那里（路径会打印出来），`data/quality/` 保持字节不变。
